@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Notes</title>
+  <style>
+    :root {
+      --fg: #1f2933; --muted: #5b6676; --line: #d0d5dd; --bg: #ffffff; --surface: #f6f8fa;
+      --accent: #1d4ed8; --on-accent: #ffffff; --danger: #b42318; --ok: #067647;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e5e7eb; --muted: #a0a9b8; --line: #3b4350; --bg: #14171c; --surface: #1b1f26;
+        --accent: #8ab0ff; --on-accent: #0b1220; --danger: #ff9a90; --ok: #6ee7a8;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); }
+    header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    h3 { margin: 0 0 4px; font-size: 1rem; }
+    label { display: block; margin: 8px 0; font-size: .9rem; }
+    input, select, textarea, button { font: inherit; color: inherit; }
+    input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+    textarea { min-height: 90px; resize: vertical; }
+    button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .card { padding: 12px; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    .muted { color: var(--muted); font-size: .85rem; margin: 4px 0; }
+    .body { white-space: pre-wrap; margin: 4px 0; overflow-wrap: anywhere; }
+    .row, .chips, .pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pager { margin: 10px 0; }
+    .grid { display: grid; gap: 16px; }
+    @media (min-width: 720px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+    #msg { padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; }
+    #msg.ok { border-left-color: var(--ok); }
+    #msg.error { border-left-color: var(--danger); }
+    #tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    #tabs button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .chip { border-radius: 999px; padding: 3px 10px; font-size: .85rem; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    code { font-size: .9rem; overflow-wrap: anywhere; }
+    section.panel { margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Secure Notes</h1>
+    <div id="whoami" class="row" hidden>
+      <span id="who"></span>
+      <button type="button" id="logout">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="msg" role="status" aria-live="polite" hidden></div>
+
+    <!-- Logged-out view -->
+    <section id="auth-view">
+      <div id="demo" class="card">
+        <h2>Demo accounts</h2>
+        <p class="muted">Reviewing this project? Log in with one click, or register your own account below.</p>
+        <div class="grid two">
+          <div>
+            <strong>Admin</strong>
+            <p class="muted"><code id="demo-admin-cred"></code></p>
+            <button type="button" class="primary" data-demo="admin">Log in as demo admin</button>
+          </div>
+          <div>
+            <strong>User</strong>
+            <p class="muted"><code id="demo-user-cred"></code></p>
+            <button type="button" class="primary" data-demo="user">Log in as demo user</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <form id="login-form" class="card">
+          <h2>Log in</h2>
+          <label>Email <input id="login-email" type="email" required autocomplete="username"></label>
+          <label>Password <input id="login-password" type="password" required autocomplete="current-password"></label>
+          <button type="submit" class="primary">Log in</button>
+        </form>
+
+        <form id="register-form" class="card">
+          <h2>Register</h2>
+          <label>Name <input id="reg-name" type="text" required maxlength="100" autocomplete="name"></label>
+          <label>Email <input id="reg-email" type="email" required autocomplete="email"></label>
+          <label>Password (8 to 72 characters) <input id="reg-password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+          <label>Interests (optional, separated by commas) <input id="reg-interests" type="text" placeholder="chess, reading"></label>
+          <button type="submit" class="primary">Create account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Logged-in view -->
+    <section id="app-view" hidden>
+      <nav id="tabs" aria-label="Sections">
+        <button type="button" data-tab="notes">My notes</button>
+        <button type="button" data-tab="community">Community</button>
+        <button type="button" data-tab="admin" id="admin-tab-btn" hidden>Admin</button>
+      </nav>
+
+      <!-- My notes -->
+      <section id="tab-notes" class="panel">
+        <form id="note-form" class="card">
+          <h2 id="note-form-title">New note</h2>
+          <label>Title <input id="note-title" type="text" required maxlength="200"></label>
+          <label>Content <textarea id="note-content" required maxlength="10000"></textarea></label>
+          <div class="row">
+            <button type="submit" class="primary" id="note-submit">Add note</button>
+            <button type="button" id="note-cancel" data-action="cancel-note-edit" hidden>Cancel</button>
+          </div>
+        </form>
+        <h2>Your notes</h2>
+        <div id="notes-list"></div>
+        <div id="notes-pager"></div>
+      </section>
+
+      <!-- Community -->
+      <section id="tab-community" class="panel" hidden>
+        <form id="post-form" class="card">
+          <h2>Share a post</h2>
+          <label>Post <textarea id="post-content" required maxlength="2000"></textarea></label>
+          <div class="row">
+            <button type="submit" class="primary">Publish post</button>
+            <button type="button" data-action="view-my-posts">View my posts</button>
+          </div>
+        </form>
+
+        <h2>Users by interest</h2>
+        <p class="muted">Select a name to read that user's posts.</p>
+        <div id="groups-list"></div>
+        <div id="groups-pager"></div>
+
+        <h2 id="user-posts-title">Posts</h2>
+        <div id="user-posts"></div>
+        <div id="user-posts-pager"></div>
+      </section>
+
+      <!-- Admin -->
+      <section id="tab-admin" class="panel" hidden>
+        <form id="user-form" class="card">
+          <h2 id="user-form-title">Add user</h2>
+          <div class="grid two">
+            <label>Name <input id="u-name" type="text" required maxlength="100"></label>
+            <label>Email <input id="u-email" type="email" required></label>
+            <label><span id="u-password-label">Password (8 to 72 characters)</span> <input id="u-password" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label>
+            <label>Role
+              <select id="u-role">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+              </select>
+            </label>
+          </div>
+          <label>Interests (separated by commas) <input id="u-interests" type="text" placeholder="chess, reading"></label>
+          <div class="row">
+            <button type="submit" class="primary" id="user-submit">Add user</button>
+            <button type="button" id="user-cancel" data-action="cancel-user-edit" hidden>Cancel</button>
+          </div>
+        </form>
+
+        <h2>Users</h2>
+        <div id="admin-users"></div>
+        <div id="admin-users-pager"></div>
+
+        <h2>All notes</h2>
+        <div id="admin-notes"></div>
+        <div id="admin-notes-pager"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
