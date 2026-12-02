@@ -2,9 +2,9 @@
 
 A minimal, framework-free frontend for the Secure Notes API. Plain HTML and vanilla JavaScript, no build step. Styling is intentionally minimal: the focus is on functionality and integration with the backend.
 
-- **Live frontend:** `https://care-guide-notes-web.vercel.app/`
-- **Backend repository:** `https://github.com/akibuddin111/care-guide-notes-api`
-- **Live API:** `https://care-guide-notes-api.vercel.app/api/health`
+- **Live frontend:** https://care-guide-notes-web.vercel.app/
+- **Backend repository:** https://github.com/akibuddin111/care-guide-notes-api
+- **Live API:** https://care-guide-notes-api.vercel.app/api/health
 
 > The backend runs as a serverless function, so the first request after a quiet period can be a little slower. The page shows a message while the server wakes up.
 
